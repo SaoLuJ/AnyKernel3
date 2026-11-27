@@ -305,6 +305,17 @@ jobs:
           clone_with_retry https://github.com/WildKernels/AnyKernel3.git AnyKernel3 -b "$ANYKERNEL_BRANCH"
           rm -rf AnyKernel3/.git
 
+          # 用仓库内模板覆盖上游 anykernel.sh，并注入目标系统门禁
+          TARGET_SYS="a12-16"
+          [ "${{ inputs.android_version }}" = "android17" ] && TARGET_SYS="a17"
+          cp "$GITHUB_WORKSPACE/anykernel/anykernel.sh" AnyKernel3/anykernel.sh
+          sed -i "s|@@TARGET_SYS@@|$TARGET_SYS|g" AnyKernel3/anykernel.sh
+          chmod 0755 AnyKernel3/anykernel.sh
+          if grep -q "@@TARGET_SYS@@" AnyKernel3/anykernel.sh; then
+            echo "::error::TARGET_SYS 占位符未被替换"; exit 1
+          fi
+          echo "anykernel.sh 已注入: TARGET_SYS=$TARGET_SYS"
+
           echo "准备补丁资源..."
           clone_with_retry https://github.com/WildKernels/kernel_patches.git kernel_patches
           clone_with_retry https://github.com/ShirkNeko/SukiSU_patch.git SukiSU_patch
